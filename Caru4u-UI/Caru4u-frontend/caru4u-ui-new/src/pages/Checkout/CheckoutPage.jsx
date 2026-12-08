@@ -1038,7 +1038,7 @@ const CheckoutPage = () => {
 
 
               <PaymentOption
-                value="NETBANKING"
+                value="NET_BANKING"
                 icon="🏦"
                 title="Net Banking"
                 subtitle="Pay using your bank account"

@@ -1,150 +1,154 @@
+
 const PAYMENT_BASE_URL =
   "http://localhost:8087/api/payments";
 
-
+// =====================================================
+// GET JWT TOKEN
+// =====================================================
 const getToken = () => {
   return localStorage.getItem("token");
 };
 
+// =====================================================
+// COMMON HEADERS
+// =====================================================
+const getHeaders = () => {
+  const token = getToken();
+
+  return {
+    "Content-Type": "application/json",
+    ...(token && {
+      Authorization: `Bearer ${token}`
+    })
+  };
+};
+
+// =====================================================
+// HANDLE API RESPONSE
+// =====================================================
+const handleResponse = async (response) => {
+  const responseText = await response.text();
+
+  let data = null;
+
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      data = responseText;
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof data === "object" && data !== null
+        ? data.message || data.error || `HTTP ${response.status}`
+        : data || `HTTP ${response.status}`;
+
+    throw new Error(message);
+  }
+
+  return data;
+};
 
 // =====================================================
 // CREATE RAZORPAY PAYMENT
 // =====================================================
-
 export const createPayment = async (
   orderId,
   customerId,
   amount,
   paymentMethod
 ) => {
+  if (!orderId || !customerId) {
+    throw new Error(
+      "Order ID and Customer ID are required."
+    );
+  }
 
-  const token = getToken();
+  if (!Number.isFinite(Number(amount)) ||
+      Number(amount) <= 0) {
+    throw new Error(
+      "Payment amount must be greater than zero."
+    );
+  }
+
+  const allowedMethods = [
+    "CARD",
+    "UPI",
+    "NET_BANKING",
+    "WALLET"
+  ];
+
+  const selectedMethod =
+    String(paymentMethod || "").toUpperCase();
+
+  if (!allowedMethods.includes(selectedMethod)) {
+    throw new Error(
+      "Unsupported payment method: " + paymentMethod
+    );
+  }
 
   const request = {
     orderId,
     customerId,
     amount,
-    paymentMethod
+    paymentMethod: selectedMethod
   };
 
   console.log(
-    "CREATE PAYMENT REQUEST:",
-    request
+    "Creating payment for order:",
+    orderId
   );
 
   const response = await fetch(
     `${PAYMENT_BASE_URL}/create`,
     {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-
-        ...(token && {
-          Authorization:
-            `Bearer ${token}`
-        })
-      },
-
+      headers: getHeaders(),
       body: JSON.stringify(request)
     }
   );
 
-  if (!response.ok) {
-
-    const errorText =
-      await response.text();
-
-    console.error(
-      "CREATE PAYMENT ERROR:",
-      response.status,
-      errorText
-    );
-
-    throw new Error(
-      errorText ||
-      "Unable to create payment."
-    );
-  }
-
-  const data =
-    await response.json();
-
-  console.log(
-    "CREATE PAYMENT RESPONSE:",
-    data
-  );
-
-  return data;
+  return handleResponse(response);
 };
-
 
 // =====================================================
 // VERIFY RAZORPAY PAYMENT
 // =====================================================
-
 export const verifyPayment = async (
   razorpayResponse
 ) => {
+  const {
+    razorpay_order_id,
+    razorpay_payment_id,
+    razorpay_signature
+  } = razorpayResponse || {};
 
-  const token = getToken();
+  if (
+    !razorpay_order_id ||
+    !razorpay_payment_id ||
+    !razorpay_signature
+  ) {
+    throw new Error(
+      "Missing Razorpay payment verification details."
+    );
+  }
 
   const request = {
-
-    razorpayOrderId:
-      razorpayResponse.razorpay_order_id,
-
-    razorpayPaymentId:
-      razorpayResponse.razorpay_payment_id,
-
-    razorpaySignature:
-      razorpayResponse.razorpay_signature
+    razorpayOrderId: razorpay_order_id,
+    razorpayPaymentId: razorpay_payment_id,
+    razorpaySignature: razorpay_signature
   };
-
-
-  console.log(
-    "VERIFY PAYMENT REQUEST:",
-    request
-  );
-
 
   const response = await fetch(
     `${PAYMENT_BASE_URL}/verify`,
     {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-
-        ...(token && {
-          Authorization:
-            `Bearer ${token}`
-        })
-      },
-
-      body:
-        JSON.stringify(request)
+      headers: getHeaders(),
+      body: JSON.stringify(request)
     }
   );
 
-
-  if (!response.ok) {
-
-    const errorText =
-      await response.text();
-
-    console.error(
-      "VERIFY PAYMENT ERROR:",
-      response.status,
-      errorText
-    );
-
-    throw new Error(
-      errorText ||
-      "Payment verification failed."
-    );
-  }
-
-
-  return await response.text();
+  return handleResponse(response);
 };

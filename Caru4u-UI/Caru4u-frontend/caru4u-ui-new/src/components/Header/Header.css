@@ -1,7 +1,11 @@
+
+/* =========================================
+   CARU4U HEADER
+========================================= */
+
 .caru-header {
   width: 100%;
   height: 72px;
-
   background: #ffffff;
 
   display: flex;
@@ -9,29 +13,23 @@
   justify-content: space-between;
 
   padding: 0 55px;
-
   box-sizing: border-box;
 
   border-bottom: 1px solid #e5edf5;
 
   position: relative;
-
   z-index: 9999;
-
   flex-shrink: 0;
 }
 
-
-/* =========================
+/* =========================================
    LOGO
-========================= */
+========================================= */
 
 .caru-header-logo {
   display: flex;
   align-items: center;
-
   cursor: pointer;
-
   flex-shrink: 0;
 }
 
@@ -41,36 +39,28 @@
   display: block;
 }
 
-
-/* =========================
+/* =========================================
    NAVIGATION
-========================= */
+========================================= */
 
 .caru-header-nav {
   display: flex;
   align-items: center;
-
   gap: 35px;
-
   margin-left: 30px;
 }
 
 .caru-header-nav button {
   background: transparent;
-
   border: none;
-
   outline: none;
 
   color: #0c1930;
-
   font-size: 14px;
   font-weight: 500;
 
   cursor: pointer;
-
   padding: 25px 0;
-
   position: relative;
 
   transition: color 0.2s ease;
@@ -80,58 +70,46 @@
   color: #0787e8;
 }
 
+/* ACTIVE NAVIGATION */
 
-/* HOME BLUE UNDERLINE */
-
-.caru-header-nav button:first-child {
+.caru-header-nav button.active {
   color: #0787e8;
 }
 
-.caru-header-nav button:first-child::after {
-
+.caru-header-nav button.active::after {
   content: "";
-
   position: absolute;
-
   bottom: 14px;
   left: 0;
-
   width: 100%;
   height: 3px;
-
   background: #0787e8;
-
   border-radius: 10px;
 }
 
-
-/* =========================
+/* =========================================
    RIGHT ACTIONS
-========================= */
+========================================= */
 
 .caru-header-actions {
   display: flex;
   align-items: center;
-
   gap: 14px;
-
   flex-shrink: 0;
 }
 
-
-/* LOCATION */
+/* =========================================
+   LOCATION
+========================================= */
 
 .caru-location {
   display: flex;
   align-items: center;
-
   gap: 6px;
-
   margin-right: 10px;
-
   font-size: 14px;
-
   color: #0d1a30;
+  white-space: nowrap;
 }
 
 .caru-location svg {
@@ -143,106 +121,275 @@
   font-size: 14px;
 }
 
-
-/* LOGIN BUTTON */
+/* =========================================
+   LOGIN BUTTON
+========================================= */
 
 .caru-login-button {
-
   min-width: 88px;
   height: 40px;
-
   padding: 0 22px;
 
   background: #ffffff;
-
   color: #0787e8;
 
   border: 1.5px solid #0787e8;
-
   border-radius: 10px;
 
   font-size: 14px;
   font-weight: 600;
-
   cursor: pointer;
 
   transition: all 0.2s ease;
 }
 
 .caru-login-button:hover {
-
   background: #eef8ff;
-
   transform: translateY(-1px);
 }
 
-
-/* SIGN UP */
+/* =========================================
+   SIGN UP BUTTON
+========================================= */
 
 .caru-signup-button {
-
   min-width: 96px;
   height: 40px;
-
   padding: 0 22px;
 
   background: #0787e8;
-
   color: #ffffff;
 
   border: none;
-
   border-radius: 10px;
 
   font-size: 14px;
   font-weight: 600;
-
   cursor: pointer;
 
-  box-shadow:
-    0 5px 14px
-    rgba(7, 135, 232, 0.22);
-
+  box-shadow: 0 5px 14px rgba(7, 135, 232, 0.22);
   transition: all 0.2s ease;
 }
 
 .caru-signup-button:hover {
-
   background: #0077cf;
-
   transform: translateY(-1px);
 }
 
+/* =========================================
+   CART ICON - AFTER LOGIN
+========================================= */
 
-/* =========================
+.caru-cart-button {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 42px;
+  height: 42px;
+
+  background: transparent;
+  border: none;
+
+  color: #0c244d;
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.caru-cart-button:hover {
+  color: #0787e8;
+}
+
+/* CART ITEM COUNT */
+
+.caru-cart-badge {
+  position: absolute;
+  top: 0;
+  right: -3px;
+
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #f43f52;
+  color: #ffffff;
+
+  border-radius: 50px;
+  font-size: 11px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+/* =========================================
+   CUSTOMER PROFILE - AFTER LOGIN
+========================================= */
+
+.caru-profile-wrapper {
+  position: relative;
+}
+
+.caru-profile-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  height: 43px;
+  padding: 5px 12px;
+
+  background: #f4f9ff;
+  border: 1px solid #d6e8fc;
+  border-radius: 16px;
+
+  color: #10254b;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.caru-profile-button:hover {
+  background: #eaf4ff;
+}
+
+/* CUSTOMER AVATAR */
+
+.caru-profile-avatar {
+  width: 32px;
+  height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: #dce7f3;
+  color: #3d536d;
+
+  flex-shrink: 0;
+}
+
+/* CUSTOMER NAME */
+
+.caru-profile-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================
+   PROFILE DROPDOWN
+========================================= */
+
+.caru-profile-menu {
+  position: absolute;
+
+  top: calc(100% + 8px);
+  right: -20px;
+
+  width: 190px;
+  padding: 10px;
+
+  background: #ffffff;
+  border: 1px solid #e8edf4;
+  border-radius: 15px;
+
+  box-shadow: 0 12px 35px rgba(0, 25, 70, 0.14);
+
+  z-index: 10000;
+  box-sizing: border-box;
+}
+
+/* PROFILE MENU ITEMS */
+
+.caru-profile-menu button {
+  width: 100%;
+  min-height: 43px;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 12px 10px;
+
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+
+  color: #10254b;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.caru-profile-menu button:hover {
+  background: #f1f7ff;
+}
+
+.caru-profile-menu button svg {
+  flex-shrink: 0;
+}
+
+/* DIVIDER ABOVE LOGOUT */
+
+.caru-profile-divider {
+  height: 1px;
+  background: #e8edf4;
+  margin: 8px 10px;
+}
+
+/* LOGOUT */
+
+.caru-profile-menu .caru-logout-button {
+  color: #f02e40;
+}
+
+.caru-profile-menu .caru-logout-button:hover {
+  background: #fff0f1;
+}
+
+/* =========================================
    TABLET
-========================= */
+========================================= */
 
 @media (max-width: 1100px) {
-
   .caru-header {
     padding: 0 25px;
   }
 
   .caru-header-nav {
     gap: 18px;
+    margin-left: 10px;
   }
 
   .caru-location {
     display: none;
   }
+
+  .caru-header-actions {
+    gap: 10px;
+  }
 }
 
-
-/* =========================
+/* =========================================
    MOBILE
-========================= */
+========================================= */
 
 @media (max-width: 850px) {
-
   .caru-header {
     height: 65px;
-
     padding: 0 20px;
   }
 
@@ -261,5 +408,45 @@
   .caru-login-button {
     min-width: 75px;
     height: 38px;
+  }
+
+  .caru-profile-button {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .caru-profile-name {
+    max-width: 75px;
+    font-size: 12px;
+  }
+
+  .caru-profile-menu {
+    right: 0;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .caru-header {
+    padding: 0 12px;
+  }
+
+  .caru-header-logo img {
+    width: 105px;
+  }
+
+  .caru-header-actions {
+    gap: 5px;
+  }
+
+  .caru-profile-name {
+    display: none;
+  }
+
+  .caru-cart-button {
+    width: 35px;
   }
 }

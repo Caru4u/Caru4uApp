@@ -1,3 +1,4 @@
+
 package Caru4u.Order_Servivce.services;
 
 import Caru4u.Order_Servivce.client.CartClient;
@@ -18,8 +19,8 @@ import Caru4u.Order_Servivce.entity.OrderStatus;
 import Caru4u.Order_Servivce.kafka.OrderEventProducer;
 import Caru4u.Order_Servivce.kafka.OrderPlacedEvent;
 
-import Caru4u.Order_Servivce.repository.OrderItemRepository;
 import Caru4u.Order_Servivce.repository.OrderRepository;
+import Caru4u.Order_Servivce.repository.OrderItemRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,24 +28,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-
 
 @Service
 @RequiredArgsConstructor
 public class CheckoutServiceImpl implements CheckoutService {
 
     private final CartClient cartClient;
-
     private final CustomerClient customerClient;
-
     private final OrderRepository orderRepository;
-
     private final OrderItemRepository orderItemRepository;
-
     private final OrderEventProducer orderEventProducer;
-
 
     // =========================================================
     // GET CHECKOUT DETAILS
@@ -53,245 +49,130 @@ public class CheckoutServiceImpl implements CheckoutService {
     @Override
     public CheckoutResponse getCheckout(
             Long customerId,
-            String authorization
-    ) {
+            String authorization) {
 
-        // =====================================================
-        // 1. GET LOGGED-IN CUSTOMER CART
-        // =====================================================
+        if (customerId == null) {
+            throw new IllegalArgumentException(
+                    "Customer ID is required"
+            );
+        }
 
+        // 1. Get customer cart
         CartResponse cart =
-                cartClient.getCart(
-                        authorization
-                );
-
+                cartClient.getCart(authorization);
 
         if (cart == null) {
-
             throw new IllegalStateException(
                     "Cart not found"
             );
         }
 
-
         if (cart.getItems() == null ||
                 cart.getItems().isEmpty()) {
-
             throw new IllegalStateException(
                     "Cart is empty"
             );
         }
 
-
-        // =====================================================
-        // 2. VERIFY CART BELONGS TO LOGGED-IN CUSTOMER
-        // =====================================================
-
+        // 2. Verify cart ownership
         if (cart.getCustomerId() == null ||
-                !customerId.equals(
-                        cart.getCustomerId()
-                )) {
+                !customerId.equals(cart.getCustomerId())) {
 
             throw new SecurityException(
                     "Cart does not belong to authenticated customer"
             );
         }
 
-
-        // =====================================================
-        // 3. GET LOGGED-IN CUSTOMER ADDRESS
-        // =====================================================
-
+        // 3. Get customer address
         AddressResponse address =
-                customerClient.getAddress(
-                        authorization
-                );
-
+                customerClient.getAddress(authorization);
 
         if (address == null) {
-
             throw new IllegalStateException(
                     "Customer address not found"
             );
         }
 
-
-        // =====================================================
-        // 4. VERIFY ADDRESS BELONGS TO LOGGED-IN CUSTOMER
-        // =====================================================
-
+        // 4. Verify address ownership
         if (address.getCustomerId() == null ||
-                !customerId.equals(
-                        address.getCustomerId()
-                )) {
+                !customerId.equals(address.getCustomerId())) {
 
             throw new SecurityException(
                     "Address does not belong to authenticated customer"
             );
         }
 
-
-        // =====================================================
-        // 5. VALIDATE APARTMENT
-        // =====================================================
-
+        // 5. Validate apartment
         if (address.getApartmentOrVillaId() == null) {
-
             throw new IllegalStateException(
-                    "Apartment/Villa is not configured for customer"
+                    "Apartment/Villa is not configured"
             );
         }
 
-
-        // =====================================================
-        // 6. CONVERT CART ITEMS -> CHECKOUT ITEMS
-        // =====================================================
-
+        // 6. Convert cart items into checkout items
         List<CheckoutItemResponse> items =
                 cart.getItems()
                         .stream()
-                        .map(item ->
+                        .map(item -> {
 
-                                CheckoutItemResponse
-                                        .builder()
+                            if (item.getTotalPrice() == null ||
+                                    item.getTotalPrice()
+                                            .compareTo(BigDecimal.ZERO) < 0) {
+                                throw new IllegalStateException(
+                                        "Invalid cart item price"
+                                );
+                            }
 
-                                        .cartItemId(
-                                                item.getCartItemId()
-                                        )
-
-                                        .productId(
-                                                item.getProductId()
-                                        )
-
-                                        .packageId(
-                                                item.getPackageId()
-                                        )
-
-                                        .productName(
-                                                item.getProductName()
-                                        )
-
-                                        .packageName(
-                                                item.getPackageName()
-                                        )
-
-                                        .vehicleType(
-                                                item.getVehicleType()
-                                        )
-
-                                        .frequency(
-                                                item.getFrequency()
-                                        )
-
-                                        .quantity(
-                                                item.getQuantity()
-                                        )
-
-                                        .unitPrice(
-                                                item.getUnitPrice()
-                                        )
-
-                                        .totalPrice(
-                                                item.getTotalPrice()
-                                        )
-
-                                        .build()
-                        )
+                            return CheckoutItemResponse.builder()
+                                    .cartItemId(item.getCartItemId())
+                                    .productId(item.getProductId())
+                                    .packageId(item.getPackageId())
+                                    .productName(item.getProductName())
+                                    .packageName(item.getPackageName())
+                                    .vehicleType(item.getVehicleType())
+                                    .frequency(item.getFrequency())
+                                    .quantity(item.getQuantity())
+                                    .unitPrice(item.getUnitPrice())
+                                    .totalPrice(item.getTotalPrice())
+                                    .build();
+                        })
                         .toList();
 
+        // 7. Calculate subtotal
+        BigDecimal subtotal = cart.getItems()
+                .stream()
+                .map(CartItemResponse::getTotalPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // =====================================================
-        // 7. CALCULATE SUBTOTAL
-        // =====================================================
-
-        BigDecimal subtotal =
-                cart.getItems()
-                        .stream()
-
-                        .map(
-                                CartItemResponse::getTotalPrice
-                        )
-
-                        .filter(
-                                price -> price != null
-                        )
-
-                        .reduce(
-                                BigDecimal.ZERO,
-                                BigDecimal::add
-                        );
-
-
-        // =====================================================
-        // 8. GET DISCOUNT
-        // =====================================================
-
+        // 8. Calculate discount
         BigDecimal discount =
                 cart.getDiscount() == null
                         ? BigDecimal.ZERO
                         : cart.getDiscount();
 
+        if (discount.compareTo(BigDecimal.ZERO) < 0 ||
+                discount.compareTo(subtotal) > 0) {
 
-        // =====================================================
-        // 9. CALCULATE TOTAL
-        // =====================================================
-
-        BigDecimal total =
-                subtotal.subtract(
-                        discount
-                );
-
-
-        if (total.compareTo(
-                BigDecimal.ZERO
-        ) < 0) {
-
-            total = BigDecimal.ZERO;
+            throw new IllegalStateException(
+                    "Invalid cart discount"
+            );
         }
 
+        // 9. Calculate total
+        BigDecimal total = subtotal.subtract(discount);
 
-        // =====================================================
-        // 10. RETURN CHECKOUT
-        // =====================================================
-
-        return CheckoutResponse
-                .builder()
-
-                .cartId(
-                        cart.getCartId()
-                )
-
-                .customerId(
-                        customerId
-                )
-
-                .address(
-                        address
-                )
-
-                .items(
-                        items
-                )
-
-                .itemCount(
-                        items.size()
-                )
-
-                .subtotal(
-                        subtotal
-                )
-
-                .discount(
-                        discount
-                )
-
-                .total(
-                        total
-                )
-
+        // 10. Return checkout response
+        return CheckoutResponse.builder()
+                .cartId(cart.getCartId())
+                .customerId(customerId)
+                .address(address)
+                .items(items)
+                .itemCount(items.size())
+                .subtotal(subtotal)
+                .discount(discount)
+                .total(total)
                 .build();
     }
-
 
     // =========================================================
     // PLACE ORDER
@@ -302,28 +183,28 @@ public class CheckoutServiceImpl implements CheckoutService {
     public PlaceOrderResponse placeOrder(
             Long customerId,
             String authorization,
-            PlaceOrderRequest request
-    ) {
+            PlaceOrderRequest request) {
 
-        // =====================================================
-        // 1. VALIDATE REQUEST
-        // =====================================================
-
+        // 1. Validate request
         if (request == null) {
-
             throw new IllegalArgumentException(
-                    "Place order request cannot be null"
+                    "Place order request is required"
             );
         }
 
-
         if (request.getPreferredDate() == null) {
-
             throw new IllegalArgumentException(
                     "Preferred date is required"
             );
         }
 
+        if (request.getPreferredDate()
+                .isBefore(LocalDate.now())) {
+
+            throw new IllegalArgumentException(
+                    "Preferred date cannot be in the past"
+            );
+        }
 
         if (request.getPreferredTime() == null ||
                 request.getPreferredTime().isBlank()) {
@@ -333,302 +214,145 @@ public class CheckoutServiceImpl implements CheckoutService {
             );
         }
 
-
         if (request.getPaymentMethod() == null) {
-
             throw new IllegalArgumentException(
                     "Payment method is required"
             );
         }
 
-
-        // =====================================================
-        // 2. FETCH CHECKOUT AGAIN
-        // =====================================================
-        //
-        // customerId comes from JWT.
-        //
-        // Cart and prices come from Cart Service.
-        //
-        // Address comes from Customer Service.
-        //
-        // Frontend cannot change these values.
-        //
-        // =====================================================
-
+        // 2. Fetch trusted checkout details
         CheckoutResponse checkout =
-                getCheckout(
-                        customerId,
-                        authorization
-                );
+                getCheckout(customerId, authorization);
 
+        if (checkout.getTotal() == null ||
+                checkout.getTotal()
+                        .compareTo(BigDecimal.ZERO) <= 0) {
 
-        // =====================================================
-        // 3. GET CUSTOMER ADDRESS
-        // =====================================================
+            throw new IllegalStateException(
+                    "Order total must be greater than zero"
+            );
+        }
 
         AddressResponse address =
                 checkout.getAddress();
 
+        // 3. Create order
+        LocalDateTime now = LocalDateTime.now();
 
-        if (address == null) {
+        Order order = new Order();
 
-            throw new IllegalStateException(
-                    "Customer address not found"
-            );
-        }
-
-
-        // =====================================================
-        // 4. VERIFY CUSTOMER ADDRESS
-        // =====================================================
-
-        if (address.getCustomerId() == null ||
-                !customerId.equals(
-                        address.getCustomerId()
-                )) {
-
-            throw new SecurityException(
-                    "Customer address does not belong to authenticated customer"
-            );
-        }
-
-
-        // =====================================================
-        // 5. VALIDATE APARTMENT
-        // =====================================================
-
-        if (address.getApartmentOrVillaId() == null) {
-
-            throw new IllegalStateException(
-                    "Apartment/Villa is not configured"
-            );
-        }
-
-
-        // =====================================================
-        // 6. CREATE ORDER
-        // =====================================================
-
-        LocalDateTime now =
-                LocalDateTime.now();
-
-
-        Order order =
-                new Order();
-
-
-        // Logged-in customer
-        order.setCustomerId(
-                customerId
-        );
-
-
-        /*
-         * IMPORTANT:
-         *
-         * We are no longer doing:
-         *
-         * order.setAddressId(request.getAddressId());
-         *
-         * because the current Customer Service does not have
-         * a separate addressId.
-         *
-         * Instead we use the customer's selected
-         * Apartment/Villa ID.
-         *
-         * This requires Order.addressId to remain Long.
-         */
+        order.setCustomerId(customerId);
 
         order.setAddressId(
                 address.getApartmentOrVillaId()
         );
 
-
         order.setPreferredDate(
                 request.getPreferredDate()
         );
-
 
         order.setPreferredTime(
                 request.getPreferredTime()
         );
 
-
         order.setPaymentMethod(
                 request.getPaymentMethod()
         );
-
-
-        // =====================================================
-        // 7. ORDER AMOUNTS
-        // =====================================================
 
         order.setSubtotal(
                 checkout.getSubtotal()
         );
 
-
         order.setDiscount(
                 checkout.getDiscount()
         );
-
 
         order.setTotal(
                 checkout.getTotal()
         );
 
-
-        // =====================================================
-        // 8. ORDER STATUS
-        // =====================================================
-
+        // Important: payment not yet completed
         order.setStatus(
-                OrderStatus.CONFIRMED
+                OrderStatus.PAYMENT_PENDING
         );
 
+        order.setCreatedAt(now);
+        order.setUpdatedAt(now);
 
-        order.setCreatedAt(
-                now
-        );
-
-
-        order.setUpdatedAt(
-                now
-        );
-
-
-        // =====================================================
-        // 9. SAVE ORDER
-        // =====================================================
-
+        // 4. Save order
         Order savedOrder =
-                orderRepository.save(
-                        order
-                );
+                orderRepository.save(order);
 
+        // 5. Save order items
+        for (CheckoutItemResponse item : checkout.getItems()) {
 
-        // =====================================================
-        // 10. COPY CART ITEMS -> ORDER ITEMS
-        // =====================================================
-
-        for (
-                CheckoutItemResponse item :
-                checkout.getItems()
-        ) {
-
-            OrderItem orderItem =
-                    new OrderItem();
-
+            OrderItem orderItem = new OrderItem();
 
             orderItem.setOrderId(
                     savedOrder.getId()
             );
 
-
             orderItem.setProductId(
                     item.getProductId()
             );
-
 
             orderItem.setPackageId(
                     item.getPackageId()
             );
 
-
             orderItem.setProductName(
                     item.getProductName()
             );
-
 
             orderItem.setPackageName(
                     item.getPackageName()
             );
 
-
             orderItem.setVehicleType(
                     item.getVehicleType()
             );
-
 
             orderItem.setFrequency(
                     item.getFrequency()
             );
 
-
             orderItem.setQuantity(
                     item.getQuantity()
             );
-
 
             orderItem.setUnitPrice(
                     item.getUnitPrice()
             );
 
-
             orderItem.setTotalPrice(
                     item.getTotalPrice()
             );
 
-
-            orderItemRepository.save(
-                    orderItem
-            );
+            orderItemRepository.save(orderItem);
         }
 
-
-        // =====================================================
-        // 11. CLEAR CUSTOMER CART
-        // =====================================================
-
-        cartClient.clearCart(
-                authorization
-        );
-
-
-        // =====================================================
-        // 12. CREATE KAFKA EVENT
-        // =====================================================
-
-        OrderPlacedEvent event =
-                new OrderPlacedEvent(
-
-                        savedOrder.getId(),
-
-                        savedOrder.getCustomerId(),
-
-                        savedOrder.getTotal(),
-
-                        savedOrder
-                                .getStatus()
-                                .name(),
-
-                        savedOrder.getCreatedAt()
-                );
-
-
-        // =====================================================
-        // 13. SEND KAFKA EVENT
-        // =====================================================
-
-        orderEventProducer.send(
-                event
-        );
-
-
-        // =====================================================
-        // 14. RETURN RESPONSE
-        // =====================================================
-
-        return new PlaceOrderResponse(
-
+        // 6. Create order event
+        OrderPlacedEvent event = new OrderPlacedEvent(
                 savedOrder.getId(),
-
-                savedOrder.getStatus(),
-
+                savedOrder.getCustomerId(),
                 savedOrder.getTotal(),
+                savedOrder.getStatus().name(),
+                savedOrder.getCreatedAt()
+        );
 
-                "Order placed successfully"
+        // 7. Publish Kafka event
+        // This represents order creation, NOT successful payment.
+        orderEventProducer.send(event);
+
+        // Do not activate subscriptions here.
+        // Do not clear cart before successful payment.
+
+        // 8. Return response
+        return new PlaceOrderResponse(
+                savedOrder.getId(),
+                savedOrder.getStatus(),
+                savedOrder.getTotal(),
+                "Order created. Complete payment to confirm."
         );
     }
 }
