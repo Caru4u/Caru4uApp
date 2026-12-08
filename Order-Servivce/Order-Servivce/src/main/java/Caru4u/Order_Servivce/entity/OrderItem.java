@@ -26,6 +26,17 @@ public class OrderItem {
     private Long productId;
 
 
+    @Column(name = "vehicle_id")
+    private Long vehicleId;
+
+    @Column(name = "preferred_date")
+    private LocalDate preferredDate;
+
+    @Column(name = "preferred_time", length = 40)
+    private String preferredTime;
+
+
+
     private Long packageId;
 
 

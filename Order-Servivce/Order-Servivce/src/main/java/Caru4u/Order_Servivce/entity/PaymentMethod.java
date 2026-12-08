@@ -7,5 +7,5 @@ public enum PaymentMethod {
 
     NET_BANKING,
 
-    CASH_ON_SERVICE
+    WALLET
 }

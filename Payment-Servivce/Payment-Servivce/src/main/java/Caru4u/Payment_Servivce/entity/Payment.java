@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "caru4u_payment")
 @Getter
 @Setter
 @NoArgsConstructor
