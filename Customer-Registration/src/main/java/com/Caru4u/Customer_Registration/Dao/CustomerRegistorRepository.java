@@ -1,25 +1,48 @@
+
 package com.Caru4u.Customer_Registration.Dao;
 
 import com.Caru4u.Customer_Registration.Model.CustomerRegistor;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-public interface CustomerRegistorRepository extends JpaRepository<CustomerRegistor,Long> {
-    Optional<CustomerRegistor> findByMobileNumber(String mobileNumber);
-    Optional<CustomerRegistor> findByMailid(String mailid);
-    boolean existsByMobileNumber(String mobileNumber);
-    boolean existsByMailid(String mailid);
-    Optional<CustomerRegistor> findByMailidAndOtp(String mailid, String otp);
-    Optional<CustomerRegistor> findByMobileNumberAndOtp(String mobileNumber, String otp);
+@Repository
+public interface CustomerRegistorRepository
+        extends JpaRepository<CustomerRegistor, Long> {
 
-    @Query(value = "SELECT mailid FROM Customer_Registor WHERE customer_id = :id", nativeQuery = true)
+    // LOGIN / REGISTRATION
+    Optional<CustomerRegistor> findByMobileNumber(String mobileNumber);
+
+    Optional<CustomerRegistor> findByMailid(String mailid);
+
+    boolean existsByMobileNumber(String mobileNumber);
+
+    boolean existsByMailid(String mailid);
+
+    // OTP VERIFICATION
+    Optional<CustomerRegistor> findByMailidAndOtp(
+            String mailid, String otp);
+
+    Optional<CustomerRegistor> findByMobileNumberAndOtp(
+            String mobileNumber, String otp);
+
+    // GET CUSTOMER EMAIL
+    @Query(
+            value = "SELECT mailid FROM customer_registor WHERE customer_id = :id",
+            nativeQuery = true
+    )
     String getCustomerEmail(Long id);
 
-    Optional<CustomerRegistor> findByMailidIgnoreCase(
-            String mailid
-    );
+    // CASE-INSENSITIVE EMAIL SEARCH
+    Optional<CustomerRegistor> findByMailidIgnoreCase(String mailid);
 
+    // PROFILE UPDATE VALIDATION
+    boolean existsByMailidAndCustomerIdNot(
+            String mailid, Long customerId);
 
+    boolean existsByMobileNumberAndCustomerIdNot(
+            String mobileNumber, Long customerId);
 }

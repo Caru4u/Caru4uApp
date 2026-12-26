@@ -1,7 +1,6 @@
 package Caru4u.Order_Servivce.entity;
 
 import jakarta.persistence.*;
-
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,60 +18,41 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-
-    @Column(nullable = false)
+    @Column(name = "customer_id", nullable = false)
     private Long customerId;
 
-
-    @Column(nullable = false)
+    @Column(name = "address_id", nullable = false)
     private Long addressId;
 
-
-    @Column(nullable = false)
+    @Column(name = "preferred_date", nullable = false)
     private LocalDate preferredDate;
 
-
-    @Column(nullable = false)
+    @Column(name = "preferred_time", nullable = false)
     private String preferredTime;
 
-
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "payment_method", nullable = false)
     private PaymentMethod paymentMethod;
 
-
-    @Column(
-            nullable = false,
-            precision = 12,
-            scale = 2
-    )
+    @Column(name = "subtotal", nullable = false,
+            precision = 12, scale = 2)
     private BigDecimal subtotal;
 
-
-    @Column(
-            nullable = false,
-            precision = 12,
-            scale = 2
-    )
+    @Column(name = "discount", nullable = false,
+            precision = 12, scale = 2)
     private BigDecimal discount;
 
-
-    @Column(
-            nullable = false,
-            precision = 12,
-            scale = 2
-    )
+    @Column(name = "total", nullable = false,
+            precision = 12, scale = 2)
     private BigDecimal total;
 
-
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "status", nullable = false)
     private OrderStatus status;
 
-
-    @Column(nullable = false)
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 }
