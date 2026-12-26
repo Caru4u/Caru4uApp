@@ -1,6 +1,10 @@
 
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+
+import {
+  useNavigate,
+  useLocation
+} from "react-router-dom";
 
 import {
   MapPin,
@@ -210,22 +214,39 @@ function Header() {
 
   };
 
+  // ==========================================
+  // MY BOOKINGS / ORDER HISTORY
+  // ==========================================
+
+  const handleMyBookings = () => {
+
+    setProfileOpen(false);
+
+    // Navigate to Order History page
+    navigate("/orders");
+
+  };
+
   return (
 
     <header className="caru-header">
 
       {/* LOGO */}
+
       <div
         className="caru-header-logo"
         onClick={() => navigate("/")}
       >
+
         <img
           src="/images/logo.png"
           alt="Caru4u"
         />
+
       </div>
 
       {/* NAVIGATION */}
+
       <nav className="caru-header-nav">
 
         <button
@@ -262,9 +283,11 @@ function Header() {
       </nav>
 
       {/* RIGHT SIDE */}
+
       <div className="caru-header-actions">
 
         {/* LOCATION */}
+
         <div className="caru-location">
 
           <MapPin size={18} />
@@ -278,6 +301,7 @@ function Header() {
         </div>
 
         {/* BEFORE LOGIN */}
+
         {!isLoggedIn ? (
 
           <>
@@ -292,6 +316,7 @@ function Header() {
             <button
               className="caru-signup-button"
               type="button"
+              onClick={() => navigate("/login")}
             >
               Sign Up
             </button>
@@ -300,10 +325,10 @@ function Header() {
 
         ) : (
 
-          /* AFTER LOGIN */
           <>
 
             {/* CART ICON */}
+
             <button
               type="button"
               className="caru-cart-button"
@@ -322,6 +347,7 @@ function Header() {
             </button>
 
             {/* CUSTOMER PROFILE */}
+
             <div
               className="caru-profile-wrapper"
               ref={profileRef}
@@ -347,9 +373,12 @@ function Header() {
               </button>
 
               {/* PROFILE DROPDOWN */}
+
               {profileOpen && (
 
                 <div className="caru-profile-menu">
+
+                  {/* MY PROFILE */}
 
                   <button
                     onClick={() => {
@@ -361,15 +390,21 @@ function Header() {
                     My Profile
                   </button>
 
+                  {/* MY BOOKINGS - UPDATED */}
+
                   <button
-                    onClick={() => {
-                      setProfileOpen(false);
-                      navigate("/my-bookings");
-                    }}
+                    className={
+                      location.pathname === "/orders"
+                        ? "active"
+                        : ""
+                    }
+                    onClick={handleMyBookings}
                   >
                     <CalendarDays size={19} />
                     My Bookings
                   </button>
+
+                  {/* MY ADDRESSES */}
 
                   <button
                     onClick={() => {
@@ -380,6 +415,8 @@ function Header() {
                     <MapPinned size={19} />
                     My Addresses
                   </button>
+
+                  {/* SETTINGS */}
 
                   <button
                     onClick={() => {
@@ -392,6 +429,8 @@ function Header() {
                   </button>
 
                   <div className="caru-profile-divider" />
+
+                  {/* LOGOUT */}
 
                   <button
                     className="caru-logout-button"
